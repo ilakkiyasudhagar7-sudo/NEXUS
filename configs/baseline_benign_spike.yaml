@@ -1,0 +1,12 @@
+experiment_id: baseline-benign-spike
+seed: 42
+duration_sec: 12
+warmup_sec: 2
+workload:
+  profile: benign_spike
+  base_rps: 10.0
+  peak_rps: 45.0
+  spike_start_sec: 4
+  spike_duration_sec: 4
+  read_ratio: 0.3
+faults: []

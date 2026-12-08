@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexus-resilience"
+version = "0.1.0"
+description = "Autonomous Network Resilience & Self-Evolving Intelligence Testbed"
+readme = "README.md"
+requires-python = ">=3.11"
+
+dependencies = [
+    "pydantic>=2.7,<3.0",
+    "pyyaml>=6.0,<7.0",
+    "httpx>=0.27,<1.0",
+    "numpy>=1.26,<3.0",
+    "pandas>=2.2,<3.0",
+]
+
+[project.optional-dependencies]
+service = [
+    "fastapi>=0.115,<1.0",
+    "uvicorn[standard]>=0.30,<1.0",
+]
+telemetry = [
+    "duckdb>=1.1,<2.0",
+    "psutil>=6.0,<7.0",
+]
+dev = [
+    "pytest>=8.3,<9.0",
+    "pytest-asyncio>=0.24,<1.0",
+    "ruff>=0.6,<1.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "SIM"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.setuptools.packages.find]
+include = ["schemas*", "loadgen*", "fault_injector*", "telemetry*", "control_plane*", "eval*"]

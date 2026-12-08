@@ -1,0 +1,127 @@
+networks:
+  nexus_edge:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.1.0/24
+  nexus_core:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.2.0/24
+
+services:
+  storage:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE_NAME: storage
+    container_name: nexus-storage
+    restart: "no"
+    mem_limit: 128m
+    cpus: 0.75
+    environment:
+      STORAGE_MAX_CONCURRENT: "32"
+      STORAGE_QUEUE_TIMEOUT_MS: "500"
+      STORAGE_IO_MS: "4.0"
+      STORAGE_JITTER_MS: "2.0"
+    networks:
+      - nexus_core
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  auth:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE_NAME: auth
+    container_name: nexus-auth
+    restart: "no"
+    mem_limit: 128m
+    cpus: 0.75
+    environment:
+      AUTH_MAX_CONCURRENT: "48"
+      AUTH_QUEUE_TIMEOUT_MS: "400"
+      AUTH_CPU_SPIN_MS: "2.0"
+      AUTH_IO_MS: "1.0"
+      AUTH_JITTER_MS: "1.0"
+    networks:
+      - nexus_core
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  compute:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE_NAME: compute
+    container_name: nexus-compute
+    restart: "no"
+    mem_limit: 128m
+    cpus: 0.75
+    depends_on:
+      storage:
+        condition: service_healthy
+    environment:
+      STORAGE_URL: http://storage:8080
+      COMPUTE_MAX_CONCURRENT: "32"
+      COMPUTE_QUEUE_TIMEOUT_MS: "500"
+      COMPUTE_CPU_SPIN_MS: "2.5"
+      COMPUTE_IO_MS: "3.0"
+      COMPUTE_JITTER_MS: "2.0"
+      COMPUTE_DOWNSTREAM_TIMEOUT_MS: "700"
+      COMPUTE_DOWNSTREAM_RETRIES: "1"
+    networks:
+      - nexus_core
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  gateway:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE_NAME: gateway
+    container_name: nexus-gateway
+    restart: "no"
+    mem_limit: 160m
+    cpus: 1.0
+    depends_on:
+      auth:
+        condition: service_healthy
+      compute:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      AUTH_URL: http://auth:8080
+      COMPUTE_URL: http://compute:8080
+      GATEWAY_MAX_CONCURRENT: "64"
+      GATEWAY_QUEUE_TIMEOUT_MS: "500"
+      GATEWAY_AUTH_TIMEOUT_MS: "500"
+      GATEWAY_COMPUTE_TIMEOUT_MS: "1200"
+      GATEWAY_DOWNSTREAM_RETRIES: "1"
+    networks:
+      - nexus_edge
+      - nexus_core
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s

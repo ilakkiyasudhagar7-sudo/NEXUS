@@ -1,0 +1,9 @@
+experiment_id: baseline-steady
+seed: 42
+duration_sec: 10
+warmup_sec: 2
+workload:
+  profile: steady
+  base_rps: 15.0
+  read_ratio: 0.3
+faults: []

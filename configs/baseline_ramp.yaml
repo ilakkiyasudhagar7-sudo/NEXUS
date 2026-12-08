@@ -1,0 +1,10 @@
+experiment_id: baseline-ramp
+seed: 42
+duration_sec: 10
+warmup_sec: 2
+workload:
+  profile: ramp
+  base_rps: 10.0
+  peak_rps: 35.0
+  read_ratio: 0.3
+faults: []

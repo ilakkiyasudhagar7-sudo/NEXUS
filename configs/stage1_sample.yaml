@@ -1,0 +1,17 @@
+experiment_id: stage1-sample-net-delay
+seed: 42
+duration_sec: 45
+warmup_sec: 10
+workload:
+  profile: steady
+  base_rps: 20.0
+  read_ratio: 0.3
+faults:
+  - fault_class: net_delay
+    target_type: link
+    target: compute->storage
+    start_sec: 15
+    duration_sec: 15
+    params:
+      delay_ms: 150
+      jitter_ms: 20
