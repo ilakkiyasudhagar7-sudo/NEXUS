@@ -7,10 +7,11 @@ import json
 import math
 import random
 import sys
-import psutil
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
+
+import psutil
 
 from control_plane.actuator import Actuator
 from control_plane.hardening import BlueTeamHardener, HardenedPolicyProfile, default_blue_profile
@@ -527,6 +528,8 @@ def run_mode_on_topology(
     mode: ControllerMode,
     seed: int = 42,
     profile: HardenedPolicyProfile | None = None,
+    *,
+    debug: bool = False,
 ) -> ModeBenchmarkSummary:
     """Run all Stage 6 scenarios on an N-service DAG for a single controller mode."""
     graph, spans = build_scale_topology(num_services=num_services, seed=seed)
@@ -704,9 +707,8 @@ def run_mode_on_topology(
             ):
                 first_healthy_ts = ts
 
-        # Temporary scenario-level diagnostics.
-        # These diagnostics do not modify controller behaviour or scoring.
-        if mode == ControllerMode.NEXUS_FULL:
+        # Scenario-level debug diagnostics (recorded only when debug=True).
+        if debug and mode == ControllerMode.NEXUS_FULL:
             print(
                 f"\n[STAGE6-DEBUG] N={num_services}"
                 f"\n  Scenario: {sc.scenario_id}"
@@ -805,6 +807,8 @@ def run_stage6_benchmark(
     service_counts: tuple[int, ...] = (20, 50),
     seed: int = 42,
     out_json: str | Path | None = None,
+    *,
+    debug: bool = False,
 ) -> dict[str, Any]:
     """Run all 5 controller modes across 20- and 50-service topologies and harden Stage 5 profile."""
     from eval.red_team import LineageRedTeamSearcher, enumerate_candidate_scenarios
@@ -849,6 +853,7 @@ def run_stage6_benchmark(
                 mode=mode,
                 seed=seed,
                 profile=prof,
+                debug=debug,
             )
 
             summaries.append(asdict(summary))
