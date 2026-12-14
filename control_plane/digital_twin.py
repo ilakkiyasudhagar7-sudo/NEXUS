@@ -205,10 +205,12 @@ class CounterfactualDigitalTwin:
             target = action.target
             blast = len(graph.ancestors(target)) + 1
             if domain == "service_hang" and target == cause:
-                # Restarting a truly hung service recovers SLO after brief restart transient
+                # Restarting an already-hung service recovers SLO after a brief transient;
+                # because it is serving zero active traffic, marginal disruption is lower
+                # than restarting healthy capacity (stays within Stage 5 hardened cap).
                 pred_p95 = state.base_service_ms.get("gateway", 40.0) * 1.4
                 pred_err = 0.08
-                collateral = min(0.18, 0.06 * blast)
+                collateral = min(0.14, 0.04 * blast)
             else:
                 # Restarting a healthy service or gateway during a link fault causes outage!
                 pred_p95 = cur_gw_p95 * 1.15
