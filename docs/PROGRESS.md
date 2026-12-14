@@ -42,6 +42,16 @@
     - **`N=20`:** `NEXUS_full` `rca_ac_at_1=1.0`, `rca_ac_at_3=1.0`, `recovery_success_rate=0.875`, `mean_mttr_sec=1.29`, `collateral_harm_rate=0.0`, `unnecessary_intervention_rate=0.0`, `abstain_precision=1.0`, `mean_cycle_ms=20.118`, `p95_cycle_ms=44.883`, `max_cycle_ms=68.566` (reflecting real `restart_service` recovery on hung nodes vs. previous cache-masking shortcut).
     - **`N=50`:** `NEXUS_full` `rca_ac_at_1=1.0`, `rca_ac_at_3=1.0`, `recovery_success_rate=0.875`, `mean_mttr_sec=2.29`, `collateral_harm_rate=0.0`, `unnecessary_intervention_rate=0.0`, `abstain_precision=1.0`, `mean_cycle_ms=40.086`, `p95_cycle_ms=87.2`, `max_cycle_ms=135.875`.
 
+- **[Commit #4] Full Repository Lint & Cross-Environment Test Sweep:**
+  - *Lint fix (`tests/test_fault_injector.py`):* Removed pre-existing unused `import os` (`F401`) left over from replacing `os.kill` with `signal.raise_signal`.
+  - **WSL2 Ubuntu Linux (`/home/ilakk/.venvs/nexus`, Python `3.11.18`):**
+    - `ruff check .` -> **exit `0`** (`All checks passed!`).
+    - `pytest -v --tb=short tests/` -> **exit `0`**, **`43 passed in 149.77s`** across all `11` test files (`test_detector_and_eval.py` 3/3, `test_fault_injector.py` 8/8, `test_loadgen.py` 5/5, `test_schemas_and_ledger.py` 4/4, `test_stage1_runner.py` 2/2, `test_stage2_remediation.py` 4/4, `test_stage3_rca.py` 4/4, `test_stage4_twin.py` 4/4, `test_stage5_red_team.py` 1/1, `test_stage6_scale_and_baselines.py` 3/3, `test_telemetry.py` 5/5).
+  - **Native Windows `.venv` (Python `3.11.4`, `win32`):**
+    - `.\.venv\Scripts\pytest.exe -v --tb=short tests/` -> **exit `1`**, **`41 passed, 2 failed in 327.66s`**:
+      1. `tests/test_loadgen.py::test_run_loadgen_all_three_profiles_via_mock_transport` (`assert {0, 1, 2} == {0, 1}`): Windows `~15.6 ms` asyncio timer granularity lets a late `duration_sec=2` tick cross into `ts_sec=2` (timing/timer-resolution sensitivity, not an application logic defect).
+      2. `tests/test_telemetry.py::test_link_probe_script_executes_without_syntax_error` (`assert 50.0 == 0.0`): Windows Winsock loopback `srv.listen(1)` without `accept()` drops the 2nd sequential `socket.create_connection` probe (environment difference; `LINK_PROBE_SCRIPT` executes inside Linux Docker containers during live runs).
+
 ## Completed Checklist (Stages 2–6)
 - [x] Stage 2: Safe runtime `/_policy` knobs, `actuator.py`, independent raw-window `verifier.py`, and `remediation_loop.py`.
 - [x] Stage 3: Dynamic dependency discovery (`topology.py`), causal RCA (`rca.py`), and uncertainty-calibrated abstention.
