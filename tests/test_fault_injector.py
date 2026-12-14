@@ -189,7 +189,7 @@ def test_sigint_triggers_cleanup_and_records_clear(tmp_path: Path) -> None:
 
     def send_sigint() -> None:
         time.sleep(0.25)
-        os.kill(os.getpid(), signal.SIGINT)
+        signal.raise_signal(signal.SIGINT)
 
     t = threading.Thread(target=send_sigint, daemon=True)
     t.start()

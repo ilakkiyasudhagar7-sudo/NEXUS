@@ -151,12 +151,11 @@ class CausalGraphRCA:
                 for p in parents
             )
             collapse_bonus = 0.0
-            i_svc_p95 = _mean_attr(inc_idx, s, "p95_ms", 0.0)
             if (
                 parent_active
                 and b_rps >= 2.0
                 and i_rps <= 0.05
-                and i_svc_p95 <= 5.0
+                and svc_p95_delta[s] <= 5.0
                 and parent_err >= 0.1
                 and not incoming_link_broken
             ):

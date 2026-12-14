@@ -169,3 +169,36 @@ def test_causal_rca_separates_net_partition_from_service_pause() -> None:
     d_pause = rca.diagnose(15, graph, base, inc_pause)
     assert d_pause.top_cause == "storage"
     assert d_pause.fault_domain == "service_hang"
+
+
+def test_causal_rca_detects_mid_tier_service_hang_with_flat_latency() -> None:
+    graph = discover_dependency_graph(_sample_spans())
+    base: list[MetricTick] = []
+    for ts in range(5):
+        base.extend(
+            [
+                _tick(ts, "gateway", "service", 16.0, 35.0, 0.0),
+                _tick(ts, "auth", "service", 16.0, 8.0, 0.0),
+                _tick(ts, "compute", "service", 16.0, 13.0, 0.0),
+                _tick(ts, "storage", "service", 16.0, 6.0, 0.0),
+                _tick(ts, "gateway->auth", "link", 16.0, 8.0, 0.0, rtt=1.5, drop=0.0),
+                _tick(ts, "gateway->compute", "link", 16.0, 13.0, 0.0, rtt=1.5, drop=0.0),
+                _tick(ts, "compute->storage", "link", 16.0, 6.0, 0.0, rtt=1.5, drop=0.0),
+            ]
+        )
+
+    # Mid-tier 'compute' hangs: rps drops to 0.0 while p95 remains flat at baseline 13.0 ms,
+    # incoming link stays healthy (rtt=1.5 ms, drop=0%), and parent 'gateway' sees +140 ms & err=0.55.
+    inc_hang = [
+        _tick(15, "gateway", "service", 16.0, 175.0, 0.55),
+        _tick(15, "auth", "service", 16.0, 8.0, 0.0),
+        _tick(15, "compute", "service", 0.0, 13.0, 0.0),
+        _tick(15, "storage", "service", 0.0, 6.0, 0.0),
+        _tick(15, "gateway->auth", "link", 16.0, 8.0, 0.0, rtt=1.5, drop=0.0),
+        _tick(15, "gateway->compute", "link", 0.0, 13.0, 0.0, rtt=1.5, drop=0.0),
+        _tick(15, "compute->storage", "link", 0.0, 6.0, 0.0, rtt=1.5, drop=0.0),
+    ]
+    d_hang = CausalGraphRCA("exp-mid-hang").diagnose(15, graph, base, inc_hang)
+    assert d_hang.top_cause == "compute"
+    assert d_hang.fault_domain == "service_hang"
+    assert d_hang.abstain is False
